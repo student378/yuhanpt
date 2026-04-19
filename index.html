@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PT 회원 앱 - 유한대학교</title>
+<link rel="manifest" href="./manifest.json">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #1d4ed8;
+  --primary-light: #3b82f6;
+  --primary-pale: #eff6ff;
+  --secondary: #f97316;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --gray: #6b7280;
+  --gray-light: #f3f4f6;
+  --gray-border: #e5e7eb;
+  --white: #ffffff;
+  --text: #111827;
+  --text-sub: #6b7280;
+  --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --radius: 14px;
+  --nav-h: 64px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f0f4ff; color: var(--text); min-height: 100vh; }
+button { cursor: pointer; border: none; font-family: inherit; }
+
+/* ── 로그인/회원가입 ── */
+.auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(145deg, #1d4ed8 0%, #3b82f6 60%, #60a5fa 100%); }
+.auth-logo { font-size: 48px; margin-bottom: 8px; }
+.auth-title { color: #fff; font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+.auth-sub { color: rgba(255,255,255,0.75); font-size: 13px; margin-bottom: 32px; }
+.auth-card { background: #fff; border-radius: 20px; padding: 28px 24px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.auth-tab-row { display: flex; gap: 8px; margin-bottom: 20px; }
+.auth-tab { flex: 1; padding: 10px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--gray-light); color: var(--gray); transition: all .2s; }
+.auth-tab.active { background: var(--primary); color: #fff; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; display: block; }
+.form-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--gray-border); border-radius: 10px; font-size: 14px; color: var(--text); outline: none; transition: border-color .2s; }
+.form-input:focus { border-color: var(--primary); }
+.form-select { width: 100%; padding: 11px 14px; border: 1.5px solid var(--gray-border); border-radius: 10px; font-size: 14px; color: var(--text); background: #fff; outline: none; }
+.btn-primary { width: 100%; padding: 13px; background: var(--primary); color: #fff; border-radius: 10px; font-size: 15px; font-weight: 700; margin-top: 4px; transition: background .2s; }
+.btn-primary:hover { background: #1e40af; }
+.auth-err { color: var(--danger); font-size: 12px; margin-top: 8px; text-align: center; min-height: 18px; }
+
+/* ── 앱 메인 ── */
+#app { display: none; }
+.app-header { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: var(--primary); color: #fff; padding: 12px 16px 10px; display: flex; align-items: center; justify-content: space-between; padding-top: calc(12px + env(safe-area-inset-top)); }
+.app-header-title { font-size: 16px; font-weight: 800; }
+.app-header-user { font-size: 12px; color: rgba(255,255,255,0.8); }
+.btn-logout { background: rgba(255,255,255,0.2); color: #fff; padding: 5px 10px; border-radius: 20px; font-size: 11px; }
+.header-h { height: calc(56px + env(safe-area-inset-top)); }
+
+.tab-content { display: none; padding: 70px 16px 80px; animation: fadeIn .25s ease; }
+.tab-content.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid var(--gray-border); z-index: 100; padding-bottom: env(safe-area-inset-bottom); }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 4px 6px; font-size: 10px; color: var(--gray); cursor: pointer; transition: color .2s; gap: 2px; }
+.nav-item .nav-icon { font-size: 20px; line-height: 1; }
+.nav-item.active { color: var(--primary); }
+.nav-item.active .nav-icon { transform: scale(1.15); }
+
+/* ── 카드 공통 ── */
+.card { background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--card-shadow); }
+.card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.section-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; color: var(--text); }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-blue { background: var(--primary-pale); color: var(--primary); }
+.badge-green { background: #f0fdf4; color: #16a34a; }
+.badge-orange { background: #fff7ed; color: #c2410c; }
+.badge-red { background: #fef2f2; color: #dc2626; }
+
+/* ── 홈 탭 ── */
+.home-greeting { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); color: #fff; border-radius: var(--radius); padding: 20px; margin-bottom: 12px; }
+.home-greeting h2 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.home-greeting p { font-size: 13px; opacity: .8; }
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.kpi-card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: var(--card-shadow); text-align: center; }
+.kpi-num { font-size: 26px; font-weight: 800; color: var(--primary); }
+.kpi-label { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+/* ── Workout 탭 ── */
+.workout-week { border-radius: var(--radius); overflow: hidden; border: 1.5px solid var(--gray-border); margin-bottom: 10px; }
+.workout-week-header { background: var(--primary); color: #fff; padding: 10px 14px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+.workout-item { padding: 12px 14px; border-bottom: 1px solid var(--gray-border); font-size: 13px; line-height: 1.6; }
+.workout-item:last-child { border-bottom: none; }
+.workout-program { background: var(--gray-light); border-radius: 8px; padding: 10px; margin-top: 8px; font-size: 12px; color: #374151; white-space: pre-wrap; }
+.workout-check { display: flex; gap: 6px; margin-top: 6px; }
+.check-badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.check-done { background: #dcfce7; color: #15803d; }
+.check-pending { background: var(--gray-light); color: var(--gray); }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-sub); }
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+/* ── 인바디 탭 ── */
+.inbody-score-wrap { text-align: center; padding: 20px 0 14px; }
+.inbody-score-num { font-size: 56px; font-weight: 900; color: var(--primary); line-height: 1; }
+.inbody-score-label { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+.inbody-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.inbody-item { background: var(--gray-light); border-radius: 10px; padding: 12px; }
+.inbody-item-label { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
+.inbody-item-value { font-size: 18px; font-weight: 800; color: var(--text); }
+.inbody-item-range { font-size: 10px; color: var(--text-sub); }
+.inbody-control-row { display: flex; gap: 8px; margin-top: 12px; }
+.inbody-control { flex: 1; background: var(--gray-light); border-radius: 10px; padding: 10px; text-align: center; }
+.inbody-control-label { font-size: 11px; color: var(--text-sub); }
+.inbody-control-value { font-size: 16px; font-weight: 800; margin-top: 2px; }
+.ctrl-positive { color: #16a34a; }
+.ctrl-negative { color: var(--danger); }
+.inbody-history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--gray-border); }
+.inbody-history-item:last-child { border-bottom: none; }
+.inbody-img { width: 100%; border-radius: 10px; margin-top: 12px; }
+
+/* ── 식단 탭 ── */
+.diet-day-card { border-radius: var(--radius); border: 1.5px solid var(--gray-border); overflow: hidden; margin-bottom: 10px; }
+.diet-day-header { background: var(--primary-pale); color: var(--primary); padding: 10px 14px; font-size: 13px; font-weight: 700; }
+.diet-meal { padding: 10px 14px; border-bottom: 1px solid var(--gray-border); display: flex; gap: 12px; }
+.diet-meal:last-child { border-bottom: none; }
+.diet-meal-icon { font-size: 20px; width: 28px; text-align: center; }
+.diet-meal-content { flex: 1; }
+.diet-meal-label { font-size: 11px; color: var(--text-sub); margin-bottom: 2px; }
+.diet-meal-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+.auto-diet-banner { background: linear-gradient(135deg, #f97316, #fb923c); color: #fff; border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.auto-diet-banner h3 { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.auto-diet-banner p { font-size: 12px; opacity: .85; }
+
+/* ── 목표 탭 ── */
+.goal-form { background: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--card-shadow); }
+.goal-type-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.goal-type-btn { padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--gray-light); color: var(--gray); text-align: center; cursor: pointer; transition: all .2s; }
+.goal-type-btn.selected { background: var(--primary); color: #fff; }
+.progress-wrap { margin: 14px 0 8px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-sub); margin-bottom: 6px; }
+.progress-bar { height: 12px; background: var(--gray-border); border-radius: 20px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-light)); border-radius: 20px; transition: width .6s ease; }
+
+/* ── 참여율 탭 ── */
+.attendance-circle-wrap { display: flex; flex-direction: column; align-items: center; padding: 16px 0 8px; }
+.attendance-rate-num { font-size: 52px; font-weight: 900; color: var(--primary); }
+.attendance-rate-label { font-size: 13px; color: var(--text-sub); }
+.weekly-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gray-border); }
+.weekly-row:last-child { border-bottom: none; }
+.weekly-week { width: 50px; font-size: 13px; font-weight: 700; color: var(--text); }
+.weekly-bar-wrap { flex: 1; height: 10px; background: var(--gray-border); border-radius: 20px; overflow: hidden; }
+.weekly-bar-fill { height: 100%; background: var(--primary); border-radius: 20px; }
+.weekly-count { font-size: 12px; color: var(--text-sub); width: 40px; text-align: right; }
+
+/* ── 토스트 ── */
+.toast { position: fixed; bottom: calc(var(--nav-h) + 12px); left: 50%; transform: translateX(-50%) translateY(20px); background: #111; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; opacity: 0; transition: all .3s; z-index: 9999; white-space: nowrap; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── 스피너 ── */
+.spinner { border: 3px solid var(--gray-border); border-top-color: var(--primary); border-radius: 50%; width: 32px; height: 32px; animation: spin 0.8s linear infinite; margin: 30px auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 날짜 선택 탭 */
+.date-nav { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 10px; padding: 8px 14px; margin-bottom: 12px; box-shadow: var(--card-shadow); }
+.date-nav-btn { background: var(--gray-light); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--text); }
+.date-nav-label { font-size: 14px; font-weight: 700; color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     인증 화면 (로그인 / 회원가입)
+══════════════════════════════════════ -->
+<div id="authWrap" class="auth-wrap">
+  <div class="auth-logo">🏋️</div>
+  <div class="auth-title">유한대학교 PT 앱</div>
+  <div class="auth-sub">건강웰니스학과 스포츠재활전공</div>
+  <div class="auth-card">
+    <div class="auth-tab-row">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">로그인</button>
+      <button class="auth-tab" onclick="switchAuthTab('signup')">회원가입</button>
+    </div>
+
+    <!-- 로그인 -->
+    <div id="loginForm">
+      <div class="form-group">
+        <label class="form-label">학번</label>
+        <input class="form-input" id="loginId" type="number" placeholder="학번 입력">
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호</label>
+        <input class="form-input" id="loginPw" type="password" placeholder="비밀번호 입력">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">로그인</button>
+      <div id="loginErr" class="auth-err"></div>
+    </div>
+
+    <!-- 회원가입 -->
+    <div id="signupForm" style="display:none;">
+      <div class="form-group">
+        <label class="form-label">학과</label>
+        <select class="form-select" id="signupDept">
+          <option value="">학과 선택</option>
+          <option>기계시스템전공</option><option>전기공학전공</option><option>전자공학전공</option>
+          <option>산업안전전공</option><option>산업디자인전공</option><option>컴퓨터소프트웨어전공</option>
+          <option>소방설비안전전공</option><option>시각디자인전공</option><option>식품영양학과</option>
+          <option>호텔관광전공</option><option>일본비즈니스전공</option><option>경영정보전공</option>
+          <option>보건의료행정학과</option><option>컴퓨터정보통신전공</option><option>IT비즈니스전공</option>
+          <option>애니메이션웹툰전공</option><option>패션디자인전공</option><option>실내건축전공</option>
+          <option>인공지능전공</option><option>게임콘텐츠전공</option><option>사회복지전공</option>
+          <option>호텔조리전공</option><option>아동보육전공</option><option>세무회계전공</option>
+          <option>항공경영전공</option><option>광고미디어전공</option><option>유한바이오제약전공</option>
+          <option>자유전공학과</option><option>피부메이크업전공</option><option>뷰티화장품전공</option>
+          <option>카페베이커리전공</option><option>방송영상전공</option><option>방송문예창작전공</option>
+          <option>유한생명화공전공</option><option>반려동물보건학과</option><option>스포츠재활전공</option>
+          <option>작업치료과</option><option>방송연예전공</option><option>응급구조과</option>
+          <option>반려동물산업전공</option><option>항공서비스학과</option><option>치위생과</option>
+          <option>기계시스템전공(심화)</option><option>보건의료행정학과(심화)</option>
+          <option>패션디자인전공(심화)</option><option>실내건축전공(전공심화)</option><option>사회복지전공(심화)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">성명</label>
+        <input class="form-input" id="signupName" type="text" placeholder="이름 입력">
+      </div>
+      <div class="form-group">
+        <label class="form-label">학번 (아이디로 사용)</label>
+        <input class="form-input" id="signupId" type="number" placeholder="학번 입력">
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호 설정</label>
+        <input class="form-input" id="signupPw" type="password" placeholder="비밀번호 (4자 이상)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호 확인</label>
+        <input class="form-input" id="signupPw2" type="password" placeholder="비밀번호 재입력">
+      </div>
+      <button class="btn-primary" onclick="doSignup()">회원가입</button>
+      <div id="signupErr" class="auth-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     메인 앱
+══════════════════════════════════════ -->
+<div id="app">
+  <div class="app-header">
+    <div>
+      <div class="app-header-title">🏋️ PT 앱</div>
+      <div class="app-header-user" id="headerUserName">-</div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">로그아웃</button>
+  </div>
+
+  <!-- 탭 콘텐츠 -->
+  <!-- 1. 홈 -->
+  <div id="tab-home" class="tab-content">
+    <div class="home-greeting" id="homeGreeting">
+      <h2>안녕하세요! 👋</h2>
+      <p>오늘도 건강한 하루 되세요 💪</p>
+    </div>
+    <div class="kpi-grid" id="homeKPI">
+      <div class="kpi-card"><div class="kpi-num" id="kpiRate">-</div><div class="kpi-label">PT 참여율</div></div>
+      <div class="kpi-card"><div class="kpi-num" id="kpiTotal">-</div><div class="kpi-label">총 PT 횟수</div></div>
+      <div class="kpi-card"><div class="kpi-num" id="kpiWeight">-</div><div class="kpi-label">현재 체중 (kg)</div></div>
+      <div class="kpi-card"><div class="kpi-num" id="kpiBMI">-</div><div class="kpi-label">BMI</div></div>
+    </div>
+    <div class="card" id="latestWorkoutCard">
+      <div class="card-title">📋 최근 워크아웃</div>
+      <div id="latestWorkoutContent"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- 2. 워크아웃 -->
+  <div id="tab-workout" class="tab-content">
+    <div class="section-title">📋 PT Workout Chart</div>
+    <div id="workoutList"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 3. 인바디 -->
+  <div id="tab-inbody" class="tab-content">
+    <div class="section-title">📊 인바디 결과</div>
+    <div id="inbodyContent"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 4. 식단 -->
+  <div id="tab-diet" class="tab-content">
+    <div class="section-title">🥗 식단 관리</div>
+    <div id="dietContent"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 5. 목표 -->
+  <div id="tab-goal" class="tab-content">
+    <div class="section-title">🎯 목표 설정</div>
+    <div id="goalContent"></div>
+  </div>
+
+  <!-- 6. 참여율 -->
+  <div id="tab-attendance" class="tab-content">
+    <div class="section-title">📈 PT 참여율</div>
+    <div id="attendanceContent"><div class="spinner"></div></div>
+  </div>
+
+  <!-- 하단 네비게이션 -->
+  <nav class="bottom-nav">
+    <div class="nav-item" data-tab="tab-home" onclick="switchTab('tab-home')">
+      <span class="nav-icon">🏠</span><span>홈</span>
+    </div>
+    <div class="nav-item" data-tab="tab-workout" onclick="switchTab('tab-workout')">
+      <span class="nav-icon">📋</span><span>운동</span>
+    </div>
+    <div class="nav-item" data-tab="tab-inbody" onclick="switchTab('tab-inbody')">
+      <span class="nav-icon">📊</span><span>인바디</span>
+    </div>
+    <div class="nav-item" data-tab="tab-diet" onclick="switchTab('tab-diet')">
+      <span class="nav-icon">🥗</span><span>식단</span>
+    </div>
+    <div class="nav-item" data-tab="tab-goal" onclick="switchTab('tab-goal')">
+      <span class="nav-icon">🎯</span><span>목표</span>
+    </div>
+    <div class="nav-item" data-tab="tab-attendance" onclick="switchTab('tab-attendance')">
+      <span class="nav-icon">📈</span><span>참여율</span>
+    </div>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════
+// 설정
+// ════════════════════════════════
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbx8VmlBhgnJK64YjhvodzE20prYG1UijZPHwuqDRBJaTpqtnEHwej7Y6PJltimD3tJa3A/exec'; // ← GAS 배포 URL 교체
+if (!GAS_URL || !GAS_URL.startsWith('https://script.google.com')) {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:sans-serif;"><h2 style="color:#ef4444;">⚠️ GAS URL 미설정</h2><p style="margin-top:12px;color:#6b7280;">pt_student.html 상단의 GAS_URL을 Google Apps Script 배포 URL로 교체하세요.</p></div>';
+  });
+}
+
+let currentUser = null;
+
+// ════════════════════════════════
+// GAS JSONP 통신
+// ════════════════════════════════
+// ════════════════════════════════
+// 안전 디코딩 헬퍼 (기존 인코딩 데이터 대응)
+// ════════════════════════════════
+function safeDecode(v) {
+  if (!v || typeof v !== 'string') return v || '';
+  if (!v.includes('%')) return v;
+  try { return decodeURIComponent(v); } catch(e) { return v; }
+}
+
+// ✅ XSS 방지 헬퍼
+function escapeHTML(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>'"]/g, tag => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[tag]
+  ));
+}
+
+// ✅ SHA-256 해시 (Web Crypto API)
+async function sha256hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function displayVal(v, unit) {
+  // null, undefined, 빈문자열, 0(저장 오류)은 모두 '-'
+  if (v === null || v === undefined || v === '' || v === 0 || v === '0') return '-';
+  const n = parseFloat(v);
+  if (!isNaN(n) && n === 0) return '-';
+  return String(v) + (unit ? ' ' + unit : '');
+}
+
+let _gasIdx = 0;
+function gasCall(params, callback) {
+  const cbName = 'cb_' + Date.now() + '_' + (++_gasIdx);
+  const script = document.createElement('script');
+  const cleanup = () => {
+    clearTimeout(timer);
+    delete window[cbName];
+    if (document.body.contains(script)) document.body.removeChild(script);
+  };
+  const timer = setTimeout(() => {
+    cleanup();
+    callback(null, 'timeout');
+  }, 15000);
+  window[cbName] = function(data) {
+    cleanup();
+    callback(data, null);
+  };
+  script.onerror = () => {
+    cleanup();
+    callback(null, 'network_error');
+  };
+  const q = new URLSearchParams({ ...params, callback: cbName });
+  script.src = GAS_URL + '?' + q;
+  document.body.appendChild(script);
+}
+
+// ════════════════════════════════
+// 로컬스토리지
+// ════════════════════════════════
+function save(key, val) {
+  try { localStorage.setItem('yuhan_pt_' + key, JSON.stringify(val)); } catch(e) {}
+}
+function load(key, def = null) {
+  try { const r = localStorage.getItem('yuhan_pt_' + key); return r ? JSON.parse(r) : def; } catch(e) { return def; }
+}
+
+// ════════════════════════════════
+// 토스트
+// ════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ════════════════════════════════
+// 인증
+// ════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((el, i) => {
+    el.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'signup' && i === 1));
+  });
+  document.getElementById('loginForm').style.display  = tab === 'login'  ? '' : 'none';
+  document.getElementById('signupForm').style.display = tab === 'signup' ? '' : 'none';
+}
+
+async function doLogin() {
+  const id = document.getElementById('loginId').value.trim();
+  const pw = document.getElementById('loginPw').value.trim();
+  if (!id || !pw) { document.getElementById('loginErr').textContent = '학번과 비밀번호를 입력하세요.'; return; }
+  document.getElementById('loginErr').textContent = '확인 중...';
+  const pwHash = await sha256hex(pw); // ✅ SHA-256 해시 후 전송
+  gasCall({ action: 'login', studentId: id, password: pwHash }, (data, err) => {
+    if (err || !data || !data.ok) {
+      document.getElementById('loginErr').textContent = (data && data.error) || '로그인 실패';
+      return;
+    }
+    currentUser = { studentId: data.studentId, name: data.name, dept: data.dept };
+    save('session', currentUser);
+    enterApp();
+  });
+}
+
+async function doSignup() {
+  const dept = document.getElementById('signupDept').value;
+  const name = document.getElementById('signupName').value.trim();
+  const id   = document.getElementById('signupId').value.trim();
+  const pw   = document.getElementById('signupPw').value.trim();
+  const pw2  = document.getElementById('signupPw2').value.trim();
+  const errEl = document.getElementById('signupErr');
+  if (!dept || !name || !id || !pw) { errEl.textContent = '모든 항목을 입력하세요.'; return; }
+  if (pw.length < 4) { errEl.textContent = '비밀번호는 4자 이상이어야 합니다.'; return; }
+  if (pw !== pw2) { errEl.textContent = '비밀번호가 일치하지 않습니다.'; return; }
+  errEl.textContent = '등록 중...';
+  const pwHash = await sha256hex(pw); // ✅ SHA-256 해시 후 전송
+  gasCall({ action: 'register', studentId: id, password: pwHash, name, dept }, (data, err) => {
+    if (err || !data || !data.ok) { errEl.textContent = (data && data.error) || '등록 실패'; return; }
+    errEl.textContent = '';
+    showToast('✅ 회원가입 완료! 로그인해주세요.');
+    switchAuthTab('login');
+  });
+}
+
+function doLogout() {
+  currentUser = null;
+  save('session', null);
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('authWrap').style.display = 'flex';
+  // 탭 상태 초기화
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+}
+
+function enterApp() {
+  document.getElementById('authWrap').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('headerUserName').textContent = currentUser.name + ' · ' + currentUser.dept;
+  document.getElementById('homeGreeting').querySelector('h2').textContent = currentUser.name + ' 님, 안녕하세요! 👋';
+  // 탭 활성화
+  switchTab('tab-home');
+  loadHomeData();
+}
+
+// ════════════════════════════════
+// 탭 전환
+// ════════════════════════════════
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+  if (tabId === 'tab-workout') {
+    const now = Date.now();
+    if (!window._workoutLoaded || (now - (window._workoutLoadedAt||0)) > 300000) {
+      window._workoutLoaded = true; window._workoutLoadedAt = now; loadWorkout();
+    }
+  }
+  if (tabId === 'tab-inbody') {
+    const now = Date.now();
+    if (!window._inbodyLoaded || (now - (window._inbodyLoadedAt||0)) > 300000) {
+      window._inbodyLoaded = true; window._inbodyLoadedAt = now; loadInbody();
+    }
+  }
+  if (tabId === 'tab-diet') {
+    const now = Date.now();
+    if (!window._dietLoaded || (now - (window._dietLoadedAt||0)) > 300000) {
+      window._dietLoaded = true; window._dietLoadedAt = now; loadDiet();
+    }
+  }
+  if (tabId === 'tab-goal') {
+    const now = Date.now();
+    if (!window._goalLoaded || (now - (window._goalLoadedAt||0)) > 300000) {
+      window._goalLoaded = true; window._goalLoadedAt = now; loadGoal();
+    }
+  }
+  if (tabId === 'tab-attendance') {
+    const now = Date.now();
+    if (!window._attLoaded || (now - (window._attLoadedAt||0)) > 300000) {
+      window._attLoaded = true; window._attLoadedAt = now; loadAttendance();
+    }
+  }
+}
+
+// ════════════════════════════════
+// 홈 데이터
+// ════════════════════════════════
+function loadHomeData() {
+  // 참여율 KPI
+  gasCall({ action: 'getAttendance', studentId: currentUser.studentId }, (data) => {
+    if (data && data.ok) {
+      document.getElementById('kpiRate').textContent  = data.data.rate + '%';
+      document.getElementById('kpiTotal').textContent = data.data.total + '회';
+    }
+  });
+  // 인바디 KPI
+  gasCall({ action: 'getInbody', studentId: currentUser.studentId }, (data) => {
+    if (data && data.ok && data.data.length > 0) {
+      const latest = data.data[data.data.length - 1];
+      document.getElementById('kpiWeight').textContent = latest['체중'] ?? '-';
+      document.getElementById('kpiBMI').textContent    = (latest['BMI'] !== '' && latest['BMI'] !== undefined && latest['BMI'] !== null) ? latest['BMI'] : '-';
+    }
+  });
+  // 최근 워크아웃
+  gasCall({ action: 'getWorkout', studentId: currentUser.studentId }, (data) => {
+    const el = document.getElementById('latestWorkoutContent');
+    if (!data || !data.ok || data.data.length === 0) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>아직 워크아웃 기록이 없습니다.</p></div>';
+      return;
+    }
+    const latest = data.data[data.data.length - 1];
+    const dateStr = (latest['date'] || '').split('T')[0];
+    el.innerHTML = `
+      <div style="font-size:13px;color:var(--text-sub);margin-bottom:4px;">${latest['week'] || '-'} · ${dateStr}</div>
+      <div class="workout-program">${safeDecode(latest['program']) || '프로그램 없음'}</div>
+      <div class="workout-check">
+        <span class="check-badge ${latest['check1'] === '완료' ? 'check-done' : 'check-pending'}">${latest['check1'] === '완료' ? '✓ 참여' : '미참여'}</span>
+        ${latest['check2'] ? `<span class="check-badge check-done">${latest['check2']}</span>` : ''}
+      </div>`;
+  });
+}
+
+// ════════════════════════════════
+// 워크아웃 (주차별 접기/펼치기 + 참여/미참여 표기)
+// ════════════════════════════════
+function loadWorkout() {
+  gasCall({ action: 'getWorkout', studentId: currentUser.studentId }, (data, err) => {
+    const el = document.getElementById('workoutList');
+    if (err || !data || !data.ok || data.data.length === 0) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>등록된 워크아웃이 없습니다.<br>관리자가 등록하면 여기에 표시됩니다.</p></div>';
+      return;
+    }
+    // 주차별 그룹핑 (주차 번호 정렬)
+    const weeks = {};
+    data.data.forEach(w => {
+      const wk = w['week'] || '기타';
+      if (!weeks[wk]) weeks[wk] = [];
+      weeks[wk].push(w);
+    });
+    const sortedWeeks = Object.entries(weeks).sort((a, b) => {
+      const na = parseInt(a[0]) || 999, nb = parseInt(b[0]) || 999;
+      return na - nb;
+    });
+    el.innerHTML = sortedWeeks.map(([wk, items], wi) => {
+      const doneCount = items.filter(w => w['check1'] === '완료' || w['check1'] === 'Y' || w['check1'] === '✓').length;
+      return `
+      <div class="workout-week">
+        <div class="workout-week-header" onclick="toggleWeek('wk${wi}')" style="cursor:pointer;">
+          <span>${wk}차</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;">${doneCount}/${items.length}회 참여</span>
+            <span id="wkChev${wi}" style="font-size:12px;transition:transform .2s;">▼</span>
+          </div>
+        </div>
+        <div id="wk${wi}">
+          ${items.map(w => {
+            const dateStr = (w['date'] || '').split('T')[0];
+            const isDone  = w['check1'] === '완료' || w['check1'] === 'Y' || w['check1'] === '✓';
+            return `
+          <div class="workout-item">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13px;">${dateStr || '-'}</strong>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge ${w['condition']==='좋음'?'badge-green':w['condition']==='보통'?'badge-blue':'badge-orange'}">${w['condition']||'-'}</span>
+                <span class="check-badge ${isDone ? 'check-done' : 'check-pending'}">${isDone ? '✓ 참여' : '미참여'}</span>
+              </div>
+            </div>
+            <div class="workout-program">${safeDecode(w['program']) || ''}</div>
+            ${w['check2'] ? `<div style="margin-top:6px;font-size:12px;color:#7c3aed;">💬 ${w['check2']}</div>` : ''}
+            ${w['memo'] ? `<div style="margin-top:4px;font-size:12px;color:var(--text-sub);">📝 ${w['memo']}</div>` : ''}
+          </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }).join('');
+  });
+}
+function toggleWeek(id) {
+  const el = document.getElementById(id);
+  const idx = id.replace('wk','');
+  const chev = document.getElementById('wkChev' + idx);
+  const isHidden = el.style.display === 'none';
+  el.style.display = isHidden ? '' : 'none';
+  if (chev) chev.style.transform = isHidden ? '' : 'rotate(-90deg)';
+}
+
+// ════════════════════════════════
+// 인바디 (날짜 포맷 + 전문가 해석)
+// ════════════════════════════════
+function loadInbody() {
+  gasCall({ action: 'getInbody', studentId: currentUser.studentId }, (data, err) => {
+    const el = document.getElementById('inbodyContent');
+    if (err || !data || !data.ok || data.data.length === 0) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><p>인바디 결과가 없습니다.<br>관리자가 업로드하면 여기에 표시됩니다.</p></div>';
+      return;
+    }
+    renderInbodyVisualization(data.data, 'inbodyContent');
+    setTimeout(() => {
+      initInbodyCharts(data.data);
+    }, 150);
+  });
+}
+
+// 수평 게이지 바 렌더링
+function renderGaugeBar(label, val, unit, min, max, grade, color) {
+  if (!val || val === 0) return '';  // 값 없으면 게이지 숨김
+  const pct = Math.min(100, Math.max(0, ((val - min) / (max - min)) * 100));
+  return `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span style="font-weight:600;color:var(--text);">${label}</span>
+        <span style="font-weight:700;color:${color};">${val}${unit} · ${grade}</span>
+      </div>
+      <div style="height:8px;background:var(--gray-border);border-radius:20px;overflow:hidden;">
+        <div style="height:100%;width:${pct}%;background:${color};border-radius:20px;transition:width .6s;"></div>
+      </div>
+    </div>`;
+}
+
+// 전문가 해석 생성
+function showExpertAnalysis() {
+  const panel = document.getElementById('expertPanel');
+  if (panel.style.display !== 'none') { panel.style.display = 'none'; return; }
+  const ib = window._latestInbody;
+  if (!ib) return;
+
+  const score   = parseFloat(ib['인바디점수']) || 0;
+  const fatPct  = parseFloat(ib['체지방률']) || 0;
+  const bmi     = parseFloat(ib['BMI']) || 0;
+  const muscle  = parseFloat(ib['골격근량']) || 0;
+  const weight  = parseFloat(ib['체중']) || 0;
+  const visceral= parseFloat(ib['내장지방레벨']) || 0;
+  const bmr     = parseFloat(ib['기초대사량']) || 1400;
+  const wCtrl   = parseFloat(ib['체중조절']) || 0;
+  const fCtrl   = parseFloat(ib['지방조절']) || 0;
+  const mCtrl   = parseFloat(ib['근육조절']) || 0;
+
+  // 종합 평가
+  const overalls = [];
+  if (score >= 80) overalls.push({ icon:'🏆', text:'인바디 점수 80점 이상으로 우수한 체성분 상태입니다.', color:'#16a34a' });
+  else if (score >= 60) overalls.push({ icon:'📊', text:`인바디 점수 ${score}점으로 평균 수준입니다. 꾸준한 운동으로 개선 가능합니다.`, color:'#1d4ed8' });
+  else overalls.push({ icon:'⚠️', text:`인바디 점수 ${score}점으로 개선이 필요합니다. 체성분 관리에 집중하세요.`, color:'#ef4444' });
+
+  // 체지방 해석
+  const fatItems = [];
+  if (fatPct >= 35) fatItems.push('비만 수준으로 심혈관 질환 및 대사질환 위험도가 증가합니다.');
+  else if (fatPct >= 30) fatItems.push('경도비만으로 체지방 감량이 우선 과제입니다. 유산소 운동과 식이 조절을 병행하세요.');
+  else if (fatPct >= 20) fatItems.push('표준 체지방 구간입니다. 현재 수준을 유지하며 근육량 증가에 집중하세요.');
+  else fatItems.push('체지방이 낮은 편입니다. 충분한 영양 섭취와 근력 운동으로 근육량을 늘리세요.');
+  if (visceral >= 10) fatItems.push(`내장지방레벨 ${visceral}로 높습니다. 내장지방은 만성질환의 주요 원인이므로 복부 운동과 식단 관리가 시급합니다.`);
+  else fatItems.push(`내장지방레벨 ${visceral}로 정상 범위입니다.`);
+
+  // 근육량 해석
+  const muscleItems = [];
+  const muscleRatio = weight > 0 ? (muscle / weight * 100) : 0;
+  if (muscleRatio < 28) muscleItems.push('골격근 비율이 낮습니다. 주 3회 이상 복합 근력 운동(스쿼트, 데드리프트, 벤치프레스)을 권장합니다.');
+  else if (muscleRatio < 35) muscleItems.push('골격근 비율이 표준 수준입니다. 점진적 과부하 원칙으로 지속적인 근육량 증가를 목표로 하세요.');
+  else muscleItems.push('골격근 비율이 우수합니다. 현재 운동 프로그램을 유지하며 체지방 관리에 집중하세요.');
+
+  // 식단 권고
+  const dietItems = [];
+  dietItems.push(`기초대사량(BMR) ${bmr}kcal 기준:`);
+  if (fatPct >= 30) {
+    dietItems.push(`목표 칼로리: 약 ${Math.round(bmr * 0.85)}kcal (BMR의 85%) — 체지방 감량 목적`);
+    dietItems.push('고단백(체중 1kg당 1.5~2g), 저탄수화물 식단을 권장합니다.');
+  } else if (muscleRatio < 30) {
+    dietItems.push(`목표 칼로리: 약 ${Math.round(bmr * 1.15)}kcal (BMR의 115%) — 근육 증가 목적`);
+    dietItems.push('고단백(체중 1kg당 1.8~2.2g), 복합 탄수화물 위주 식단을 권장합니다.');
+  } else {
+    dietItems.push(`목표 칼로리: 약 ${Math.round(bmr * 1.0)}kcal — 현재 체성분 유지`);
+    dietItems.push('균형 잡힌 식단(탄수화물 50%, 단백질 30%, 지방 20%)을 유지하세요.');
+  }
+
+  // 운동 권고
+  const exItems = [];
+  if (wCtrl < 0 || fCtrl < 0) {
+    exItems.push(`체지방 감량 목표(${fCtrl}kg): 유산소 운동(주 4~5회, 30~40분) + 근력 운동(주 3회)`);
+    exItems.push('심박수 60~70% 강도의 지방연소존 유산소를 권장합니다. (걷기+달리기 인터벌)');
+  } else {
+    exItems.push(`근육 증가 목표(+${mCtrl}kg): 근력 운동(주 4~5회) 위주, 유산소 보조(주 2회)`);
+    exItems.push('각 근육군 주 2회 자극, 세트당 8~12회 반복으로 진행하세요.');
+  }
+
+  const sectionHTML = (title, items, icon='▶') => `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px;">${icon} ${title}</div>
+      ${items.map(t => `<div style="font-size:12px;color:var(--text);line-height:1.7;padding:4px 0 4px 12px;border-left:3px solid var(--primary-pale);">• ${t}</div>`).join('')}
+    </div>`;
+
+  panel.innerHTML = `
+    <div class="card" style="border:1.5px solid #1d4ed8;">
+      <div class="card-title">🔬 전문가 해석</div>
+      <!-- 종합 평가 -->
+      ${overalls.map(o => `
+        <div style="background:${o.color}18;border-radius:10px;padding:12px;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start;">
+          <span style="font-size:20px;">${o.icon}</span>
+          <div style="font-size:13px;color:${o.color};font-weight:600;line-height:1.6;">${o.text}</div>
+        </div>`).join('')}
+      ${sectionHTML('체지방 · 비만 평가', fatItems, '📉')}
+      ${sectionHTML('근육량 평가', muscleItems, '💪')}
+      ${sectionHTML('식단 권고', dietItems, '🥗')}
+      ${sectionHTML('운동 방향', exItems, '🏃')}
+      <div style="font-size:11px;color:var(--text-sub);margin-top:8px;padding:8px;background:var(--gray-light);border-radius:8px;">
+        ※ 본 해석은 인바디 수치에 기반한 일반적 가이드이며, 개인별 건강 상태에 따라 담당 트레이너와 상담하여 조정하세요.
+      </div>
+    </div>`;
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ════════════════════════════════
+// 식단 (7일 주간 뷰)
+// ════════════════════════════════
+function loadDiet() {
+  const el = document.getElementById('dietContent');
+  const cachedNow = load('lastInbody');
+
+  // ✅ AI 추천 배너: 요일별(월~일) 모두 다르게 표시
+  function buildAiBanner(inbody) {
+    if (!inbody) return '';
+    const dayNames = ['월','화','수','목','금','토','일'];
+    const rows = dayNames.map((d, i) => {
+      const tip = getAutoDietTips(inbody, i + 1); // 1=월~7=일 (JS getDay 기준)
+      // tip 파싱
+      const parts = tip.split(' · ');
+      const header = parts[0] || '';
+      const meals  = parts.slice(1).join('<br>');
+      return `
+        <div style="border-bottom:1px solid #e2e8f0;padding:8px 0;">
+          <div style="font-size:11px;font-weight:700;color:#1d4ed8;margin-bottom:4px;">${header}</div>
+          <div style="font-size:11px;color:#374151;line-height:1.8;">${meals}</div>
+        </div>`;
+    });
+    return `
+      <div style="background:linear-gradient(135deg,#eff6ff,#dbeafe);border-radius:12px;padding:14px;margin-bottom:14px;border:1px solid #bfdbfe;">
+        <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:10px;">🤖 AI 주간 식단 추천</div>
+        <div style="font-size:11px;color:#6b7280;margin-bottom:8px;">인바디 데이터 기반 · 요일별 맞춤 구성</div>
+        ${rows.join('')}
+      </div>`;
+  }
+
+  let autoBannerHTML = buildAiBanner(cachedNow);
+
+  gasCall({ action: 'getDiet', studentId: currentUser.studentId }, (data, err) => {
+    if (err || !data || !data.ok || data.data.length === 0) {
+      el.innerHTML = autoBannerHTML + '<div class="empty-state"><div class="empty-icon">🥗</div><p>등록된 식단이 없습니다.<br>관리자가 식단을 추천하면 여기에 표시됩니다.</p></div>';
+    } else {
+      // 날짜 기준 정렬 (최신 7일 묶음)
+      const sorted = [...data.data].sort((a, b) => (a['날짜'] > b['날짜'] ? -1 : 1));
+
+      // 주 단위 그룹핑
+      const weeks = {};
+      sorted.forEach(d => {
+        const dateStr = (d['날짜'] || '').split('T')[0];
+        if (!dateStr) return;
+        const dt   = new Date(dateStr);
+        const day  = dt.getDay(); // 0=일
+        const mon  = new Date(dt); mon.setDate(dt.getDate() - ((day + 6) % 7));
+        const wk   = mon.toISOString().split('T')[0];
+        if (!weeks[wk]) weeks[wk] = {};
+        weeks[wk][dateStr] = d;
+      });
+
+      const dayNames = ['월','화','수','목','금','토','일'];
+      const weekKeys = Object.keys(weeks).sort().reverse().slice(0, 4); // 최근 4주
+
+      el.innerHTML = autoBannerHTML + weekKeys.map(wk => {
+        const monDate = new Date(wk);
+        const sunDate = new Date(wk); sunDate.setDate(monDate.getDate() + 6);
+        const fmtD = d => `${d.getMonth()+1}/${d.getDate()}`;
+        const days = Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(wk); d.setDate(monDate.getDate() + i);
+          return d.toISOString().split('T')[0];
+        });
+        return `
+        <div class="diet-day-card">
+          <div class="diet-day-header">📅 ${fmtD(monDate)}(월) ~ ${fmtD(sunDate)}(일)</div>
+          ${days.map((dateStr, idx) => {
+            const d = weeks[wk][dateStr];
+            if (!d) return `
+              <div style="padding:8px 14px;border-bottom:1px solid var(--gray-border);display:flex;gap:10px;align-items:center;">
+                <span style="font-size:12px;font-weight:700;color:var(--gray);width:28px;">${dayNames[idx]}</span>
+                <span style="font-size:12px;color:var(--gray);">미등록</span>
+              </div>`;
+            return `
+              <div style="padding:10px 14px;border-bottom:1px solid var(--gray-border);">
+                <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;">${dayNames[idx]} (${dateStr})</div>
+                ${d['아침'] ? `<div class="diet-meal" style="padding:4px 0;"><span class="diet-meal-icon" style="font-size:16px;">🌅</span><div class="diet-meal-content"><div class="diet-meal-label">아침</div><div class="diet-meal-text">${safeDecode(d['아침'])}</div></div></div>` : ''}
+                ${d['점심'] ? `<div class="diet-meal" style="padding:4px 0;"><span class="diet-meal-icon" style="font-size:16px;">☀️</span><div class="diet-meal-content"><div class="diet-meal-label">점심</div><div class="diet-meal-text">${safeDecode(d['점심'])}</div></div></div>` : ''}
+                ${d['저녁'] ? `<div class="diet-meal" style="padding:4px 0;"><span class="diet-meal-icon" style="font-size:16px;">🌙</span><div class="diet-meal-content"><div class="diet-meal-label">저녁</div><div class="diet-meal-text">${safeDecode(d['저녁'])}</div></div></div>` : ''}
+                ${d['간식'] ? `<div class="diet-meal" style="padding:4px 0;"><span class="diet-meal-icon" style="font-size:16px;">🍎</span><div class="diet-meal-content"><div class="diet-meal-label">간식</div><div class="diet-meal-text">${safeDecode(d['간식'])}</div></div></div>` : ''}
+                ${d['메모'] ? `<div style="padding:2px 0;font-size:11px;color:var(--text-sub);font-style:italic;">💬 ${safeDecode(d['메모'])}</div>` : ''}
+              </div>`;
+          }).join('')}
+        </div>`;
+      }).join('');
+    }
+
+    // 인바디 캐시 업데이트
+    const cachedNow2 = load('lastInbody');
+    if (!cachedNow2) {
+      gasCall({ action: 'getInbody', studentId: currentUser.studentId }, (ibData) => {
+        if (ibData && ibData.ok && ibData.data.length > 0) {
+          const latest = ibData.data[ibData.data.length - 1];
+          save('lastInbody', latest);
+          const existing = el.querySelector('.ai-diet-banner-wrap');
+          const newBanner = buildAiBanner(latest);
+          if (existing) existing.outerHTML = newBanner;
+          else el.insertAdjacentHTML('afterbegin', newBanner);
+        }
+      });
+    }
+  });
+}
+
+function getAutoDietTips(inbody, dayIndex) {
+  // dayIndex: 0=월,1=화,2=수,3=목,4=금,5=토,6=일 (없으면 오늘 기준)
+  const today = dayIndex !== undefined ? dayIndex : new Date().getDay();
+  // JS getDay: 0=일,1=월~6=토 → 0=월 기준으로 변환
+  const dow = today === 0 ? 6 : today - 1; // 0=월,1=화,...,6=일
+
+  const fatPct = parseFloat(inbody['체지방률']) || 0;
+  const muscle = parseFloat(inbody['골격근량']) || 0;
+  const weight = parseFloat(inbody['체중']) || 0;
+  const bmr    = parseFloat(inbody['기초대사량']) || 1500;
+
+  // 목표 타입 결정
+  const goal = fatPct >= 30 ? 'cut' : (muscle / weight * 100 < 30 ? 'bulk' : 'maintain');
+  const kcal = goal === 'cut'
+    ? Math.round(bmr * 0.85)
+    : goal === 'bulk'
+      ? Math.round(bmr * 1.15)
+      : Math.round(bmr * 1.0);
+
+  // 요일별 식단 DB (cut / bulk / maintain 각 7일치)
+  const menus = {
+    cut: [
+      { label:'월', m:'닭가슴살 샐러드 + 현미밥 반공기', l:'두부된장국 + 나물반찬', d:'계란흰자 오믈렛 + 채소스틱', s:'저지방 그릭요거트' },
+      { label:'화', m:'귀리 오트밀 + 삶은 달걀 2개', l:'닭가슴살 비빔밥 (고추장 소량)', d:'미역국 + 두부구이', s:'아몬드 10알' },
+      { label:'수', m:'계란찜 + 야채수프', l:'현미밥 + 연어구이 + 브로콜리', d:'닭가슴살 볶음 + 상추쌈', s:'저칼로리 단백질 쉐이크' },
+      { label:'목', m:'통밀 토스트 + 수란 + 저지방 우유', l:'잡곡밥 + 고등어구이 + 나물', d:'두부김치 (기름 최소)', s:'방울토마토 + 무가당 두유' },
+      { label:'금', m:'그릭요거트 + 블루베리 + 오트밀', l:'닭가슴살 쌈밥 + 된장국', d:'새우야채볶음 + 현미밥 반공기', s:'오이스틱 + 계란 1개' },
+      { label:'토', m:'스크램블에그 + 통밀빵 + 채소주스', l:'잡곡밥 + 삼치구이 + 시금치무침', d:'닭가슴살 샐러드 (드레싱 소량)', s:'견과류 소량' },
+      { label:'일', m:'오트밀 팬케이크 (저당) + 달걀', l:'현미밥 + 두부조림 + 미역국', d:'닭가슴살 카레 (저지방)', s:'저지방 우유 + 사과 반개' },
+    ],
+    bulk: [
+      { label:'월', m:'현미밥 + 닭가슴살 150g + 계란 2개', l:'잡곡밥 + 소고기볶음 + 된장국', d:'고구마 200g + 닭가슴살 + 채소', s:'바나나 1개 + 단백질 쉐이크' },
+      { label:'화', m:'오트밀 + 우유 + 바나나 + 계란 3개', l:'현미밥 + 연어스테이크 + 브로콜리', d:'잡곡밥 + 돼지고기 안심구이', s:'고구마 100g + 그릭요거트' },
+      { label:'수', m:'통밀빵 + 땅콩버터 + 우유 + 삶은 달걀 2개', l:'닭가슴살 덮밥 + 계란국', d:'소고기 불고기 + 현미밥', s:'견과류 믹스 + 단백질 바' },
+      { label:'목', m:'현미밥 + 참치통조림 + 계란찜', l:'잡곡밥 + 제육볶음 (저지방) + 나물', d:'고구마 + 닭가슴살 + 아보카도', s:'바나나 + 우유 쉐이크' },
+      { label:'금', m:'오트밀 + 블루베리 + 계란 3개 스크램블', l:'현미밥 + 연어구이 + 두부국', d:'닭가슴살 파스타 (통밀면)', s:'그릭요거트 + 꿀 + 견과류' },
+      { label:'토', m:'잡곡밥 + 소고기계란국 + 나물', l:'현미밥 + 삼겹살 (기름 제거) + 쌈채소', d:'닭가슴살 볶음밥 + 계란후라이', s:'단백질 쉐이크 + 바나나' },
+      { label:'일', m:'통밀빵 + 닭가슴살 샌드위치 + 우유', l:'잡곡밥 + 갈비찜 + 미역국', d:'현미밥 + 두부스테이크 + 채소볶음', s:'고구마 + 그릭요거트' },
+    ],
+    maintain: [
+      { label:'월', m:'현미밥 + 계란후라이 + 나물무침', l:'잡곡밥 + 닭갈비 + 된장국', d:'두부찌개 + 현미밥', s:'과일 + 견과류' },
+      { label:'화', m:'오트밀 + 우유 + 계란 2개 + 과일', l:'현미밥 + 고등어구이 + 시금치무침', d:'잡곡밥 + 닭가슴살볶음 + 두부국', s:'바나나 + 저지방 요거트' },
+      { label:'수', m:'통밀토스트 + 아보카도 + 계란', l:'현미밥 + 제육볶음 + 미역국', d:'닭가슴살 샐러드 + 잡곡밥 반공기', s:'견과류 + 사과' },
+      { label:'목', m:'잡곡밥 + 미역국 + 두부조림', l:'현미밥 + 연어구이 + 나물', d:'된장찌개 + 잡곡밥 + 계란찜', s:'그릭요거트 + 블루베리' },
+      { label:'금', m:'오트밀 + 바나나 + 삶은 달걀', l:'잡곡밥 + 소불고기 + 나물', d:'현미밥 + 닭가슴살 카레', s:'저지방 우유 + 견과류' },
+      { label:'토', m:'현미밥 + 계란찜 + 된장국', l:'잡곡밥 + 삼겹살쌈 (적당량) + 나물', d:'닭가슴살볶음 + 고구마', s:'과일 믹스' },
+      { label:'일', m:'통밀빵 + 달걀 + 채소주스', l:'현미밥 + 갈치구이 + 미역국', d:'잡곡밥 + 두부찌개 + 나물', s:'그릭요거트 + 견과류' },
+    ],
+  };
+
+  const menu = menus[goal][dow];
+  const goalLabel = goal === 'cut' ? '체지방 감량' : goal === 'bulk' ? '근육 증가' : '체성분 유지';
+
+  return [
+    `[${menu.label}] 목표: ${goalLabel} · 권장 ${kcal}kcal`,
+    `🌅 아침: ${menu.m}`,
+    `☀️ 점심: ${menu.l}`,
+    `🌙 저녁: ${menu.d}`,
+    `🍎 간식: ${menu.s}`,
+  ].join(' · ');
+}
+
+// ════════════════════════════════
+// 목표
+// ════════════════════════════════
+let goalData = null;
+
+function loadGoal() {
+  const el = document.getElementById('goalContent');
+  gasCall({ action: 'getGoal', studentId: currentUser.studentId }, (data) => {
+    goalData = (data && data.ok) ? data.data : null;
+    renderGoalUI();
+  });
+}
+
+function renderGoalUI() {
+  const el = document.getElementById('goalContent');
+  const g  = goalData;
+
+  // 진행률 계산
+  let progressHTML = '';
+  if (g) {
+    const cur = parseFloat(g['현재값']) || 0;
+    const tgt = parseFloat(g['목표값']) || 1;
+    const start = parseFloat(g['시작값']) || cur;
+    let pct = 0;
+    if (g['목표유형'] === '체중감량') {
+      pct = start > tgt ? Math.min(100, Math.round(((start - cur) / (start - tgt)) * 100)) : 0;
+    } else {
+      pct = Math.min(100, Math.round((cur / tgt) * 100));
+    }
+    progressHTML = `
+      <div class="card">
+        <div class="card-title">🏆 현재 목표 · <span class="badge badge-blue">${g['목표유형']}</span></div>
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>현재: ${cur}${g['목표유형'] === '체중감량' ? 'kg' : '회'}</span>
+            <span>목표: ${tgt}${g['목표유형'] === '체중감량' ? 'kg' : '회'}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="text-align:right;font-size:12px;color:var(--primary);font-weight:700;margin-top:4px;">${pct}% 달성</div>
+        </div>
+        <div style="font-size:12px;color:var(--text-sub);">📅 ${g['시작일']} → ${g['목표일']}</div>
+        ${g['메모'] ? `<div style="font-size:12px;color:var(--text-sub);margin-top:6px;">💬 ${g['메모']}</div>` : ''}
+      </div>`;
+  }
+
+  el.innerHTML = progressHTML + `
+    <div class="card">
+      <div class="card-title">✏️ 목표 ${g ? '수정' : '설정'}</div>
+      <div class="goal-type-row">
+        <div class="goal-type-btn ${g && g['목표유형'] === '체중감량' ? 'selected' : ''}" onclick="selectGoalType(this,'체중감량')">⚖️ 체중 감량</div>
+        <div class="goal-type-btn ${g && g['목표유형'] === '운동이행' ? 'selected' : ''}" onclick="selectGoalType(this,'운동이행')">💪 운동 이행</div>
+      </div>
+      <div id="goalTypeContent">
+        ${g && g['목표유형'] === '운동이행' ? renderWorkoutGoalForm(g) : renderWeightGoalForm(g)}
+      </div>
+    </div>`;
+}
+
+function selectGoalType(el, type) {
+  document.querySelectorAll('.goal-type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('goalTypeContent').innerHTML = type === '체중감량' ? renderWeightGoalForm(null) : renderWorkoutGoalForm(null);
+}
+
+function renderWeightGoalForm(g) {
+  return `
+    <div class="form-group"><label class="form-label">현재 체중 (kg)</label>
+      <input class="form-input" id="goalCurrent" type="number" step="0.1" value="${g ? g['현재값'] : ''}" placeholder="예: 65.5"></div>
+    <div class="form-group"><label class="form-label">목표 체중 (kg)</label>
+      <input class="form-input" id="goalTarget" type="number" step="0.1" value="${g ? g['목표값'] : ''}" placeholder="예: 58.0"></div>
+    <div class="form-group"><label class="form-label">목표 달성일</label>
+      <input class="form-input" id="goalDate" type="date" value="${g ? g['목표일'] : ''}"></div>
+    <div class="form-group"><label class="form-label">메모</label>
+      <input class="form-input" id="goalMemo" type="text" value="${g ? g['메모'] : ''}" placeholder="선택 입력"></div>
+    <button class="btn-primary" onclick="saveGoal('체중감량')">저장</button>`;
+}
+
+function renderWorkoutGoalForm(g) {
+  return `
+    <div class="form-group"><label class="form-label">주간 목표 운동 횟수</label>
+      <input class="form-input" id="goalTarget" type="number" value="${g ? g['목표값'] : ''}" placeholder="예: 3 (주 3회)"></div>
+    <div class="form-group"><label class="form-label">현재 주간 운동 횟수</label>
+      <input class="form-input" id="goalCurrent" type="number" value="${g ? g['현재값'] : ''}" placeholder="예: 1"></div>
+    <div class="form-group"><label class="form-label">목표 달성일</label>
+      <input class="form-input" id="goalDate" type="date" value="${g ? g['목표일'] : ''}"></div>
+    <div class="form-group"><label class="form-label">메모</label>
+      <input class="form-input" id="goalMemo" type="text" value="${g ? g['메모'] : ''}" placeholder="선택 입력"></div>
+    <button class="btn-primary" onclick="saveGoal('운동이행')">저장</button>`;
+}
+
+function saveGoal(type) {
+  const target  = document.getElementById('goalTarget').value;
+  const current = document.getElementById('goalCurrent').value;
+  const date    = document.getElementById('goalDate').value;
+  const memo    = document.getElementById('goalMemo').value;
+  if (!target || !current || !date) { showToast('⚠️ 항목을 모두 입력해주세요'); return; }
+  const today = new Date().toISOString().split('T')[0];
+  gasCall({ action: 'saveGoal', studentId: currentUser.studentId, goalType: type, targetValue: target, currentValue: current, startValue: current, startDate: today, goalDate: date, memo }, (data) => {
+    if (data && data.ok) { showToast('✅ 목표가 저장되었습니다'); window._goalLoaded = false; loadGoal(); }
+    else showToast('❌ 저장 실패');
+  });
+}
+
+// ════════════════════════════════
+// 참여율 (세션 기준)
+// ════════════════════════════════
+function loadAttendance() {
+  gasCall({ action: 'getAttendance', studentId: currentUser.studentId }, (data, err) => {
+    const el = document.getElementById('attendanceContent');
+    if (err || !data || !data.ok) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📈</div><p>데이터를 불러오는 중 오류가 발생했습니다.</p></div>';
+      return;
+    }
+    const { total, attended, rate, weekly, sessions } = data.data;
+
+    const sessionsHTML = sessions && sessions.length > 0 ? `
+      <div class="card">
+        <div class="card-title">📋 세션 일정</div>
+        ${sessions.map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray-border);">
+            <div>
+              <div style="font-size:13px;font-weight:600;">${s['주차'] ? s['주차']+'차' : '-'} · ${(s['날짜']||'-').split('T')[0]}</div>
+              <div style="font-size:12px;color:var(--text-sub);">${s['제목']||''}</div>
+            </div>
+            <span class="badge badge-blue">기준 ${s['기준횟수']||1}회</span>
+          </div>`).join('')}
+      </div>` : '';
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="attendance-circle-wrap">
+          <div class="attendance-rate-num">${rate}<small style="font-size:24px;">%</small></div>
+          <div class="attendance-rate-label">전체 참여율 · ${attended}/${total}회</div>
+        </div>
+        <canvas id="attChart" height="160"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">📅 주차별 참여율</div>
+        ${weekly.length === 0 ? '<div class="empty-state" style="padding:20px;"><p>기록 없음</p></div>' :
+          weekly.map(w => {
+            const wRate = w.total > 0 ? Math.round((w.attended / w.total) * 100) : 0;
+            const wColor = wRate >= 80 ? '#16a34a' : wRate >= 60 ? '#f59e0b' : '#ef4444';
+            return `<div class="weekly-row">
+              <div class="weekly-week">${w.week}차</div>
+              <div class="weekly-bar-wrap"><div class="weekly-bar-fill" style="width:${wRate}%;background:${wColor};"></div></div>
+              <div class="weekly-count" style="color:${wColor};font-weight:700;">${w.attended}/${w.total}</div>
+            </div>`;
+          }).join('')}
+      </div>
+      ${sessionsHTML}`;
+
+    setTimeout(() => {
+      const ctx = document.getElementById('attChart');
+      if (!ctx || weekly.length === 0) return;
+      if (window._attChartInst) { window._attChartInst.destroy(); }
+      window._attChartInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: weekly.map(w => w.week + '차'),
+          datasets: [{
+            label: '참여율(%)',
+            data: weekly.map(w => w.total > 0 ? Math.round((w.attended / w.total) * 100) : 0),
+            backgroundColor: weekly.map(w => {
+              const r = w.total > 0 ? Math.round((w.attended / w.total) * 100) : 0;
+              return r >= 80 ? '#22c55e' : r >= 60 ? '#f59e0b' : '#ef4444';
+            }),
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, scales: { y: { max: 100, beginAtZero: true } }, plugins: { legend: { display: false } } }
+      });
+    }, 100);
+  });
+}
+
+// ════════════════════════════════
+// 초기화
+// ════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const session = load('session');
+  if (session && session.studentId) {
+    currentUser = session;
+    enterApp();
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+
+
+// ════════════════════════════════════════════════════════════════
+// 반응형 인바디 시각화 함수 (모바일/태블릿/데스크톱)
+// ════════════════════════════════════════════════════════════════
+
+function renderMetricSection(data, label, unit, currentVal, minRange, maxRange) {
+  const isMobile = window.innerWidth <= 480;
+  const values = data.slice(-5).map(d => {
+    if (label === '골격근 비율') {
+      const w = parseFloat(d['체중']) || 0;
+      const m = parseFloat(d['골격근량']) || 0;
+      return w > 0 ? parseFloat((m / w * 100).toFixed(1)) : 0;
+    }
+    const fm = {'체중':'체중','체지방률':'체지방률','내장지방':'내장지방레벨'};
+    return fm[label] ? (parseFloat(d[fm[label]]) || 0) : parseFloat(currentVal) || 0;
+  });
+  const cv     = parseFloat(currentVal) || 0;
+  const maxVal = Math.max(...values);
+  const minVal = Math.min(...values);
+  const pct    = Math.min(Math.max(((cv - minRange) / (maxRange - minRange)) * 100, 0), 100);
+  // canvas는 wrapper div의 height 를 참조 → wrapper에 명시적 height 설정
+  const chartH = isMobile ? '110px' : '140px';
+
+  return `
+    <div style="margin-bottom:16px;padding:12px;background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="font-size:${isMobile?'13px':'14px'};font-weight:700;color:#333;">${label}</div>
+        <div style="font-size:${isMobile?'12px':'13px'};color:#1d4ed8;font-weight:700;">${cv.toFixed(1)}${unit}</div>
+      </div>
+      <div style="background:#e8e8e8;height:6px;border-radius:3px;overflow:hidden;margin-bottom:4px;">
+        <div style="background:linear-gradient(90deg,#1d4ed8,#3b82f6);height:100%;width:${pct}%;border-radius:inherit;transition:width .4s;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:#bbb;margin-bottom:10px;">
+        <span>${minRange}</span><span>${((minRange+maxRange)/2).toFixed(0)}</span><span>${maxRange}</span>
+      </div>
+      <div style="position:relative;height:${chartH};width:100%;">
+        <canvas id="chart-${label}" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">
+        <div style="background:#f5f7ff;padding:6px;border-radius:6px;text-align:center;">
+          <div style="color:#888;font-size:9px;margin-bottom:1px;">최신</div>
+          <div style="font-weight:700;color:#1d4ed8;font-size:${isMobile?'11px':'12px'};">${cv.toFixed(1)}</div>
+        </div>
+        <div style="background:#fff5f5;padding:6px;border-radius:6px;text-align:center;">
+          <div style="color:#888;font-size:9px;margin-bottom:1px;">최고</div>
+          <div style="font-weight:700;color:#ef4444;font-size:${isMobile?'11px':'12px'};">${maxVal.toFixed(1)}</div>
+        </div>
+        <div style="background:#f0fdf4;padding:6px;border-radius:6px;text-align:center;">
+          <div style="color:#888;font-size:9px;margin-bottom:1px;">최저</div>
+          <div style="font-weight:700;color:#16a34a;font-size:${isMobile?'11px':'12px'};">${minVal.toFixed(1)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderInbodyVisualization(data, elementId) {
+  const el = document.getElementById(elementId);
+  if (!el || !data || data.length === 0) return;
+
+  const latest = data[data.length - 1];
+  window._latestInbody = latest; // ✅ 전문가 의견용 전역 저장
+  const isMobile = window.innerWidth <= 480;
+
+  const weight = parseFloat(latest['체중']) || 0;
+  const fatPct = parseFloat(latest['체지방률']) || 0;
+  const score  = parseFloat(latest['인바디점수']) || 0;
+  const bmi    = parseFloat(latest['BMI']) || 0;
+  const muscle = parseFloat(latest['골격근량']) || 0;
+  const visceral = parseFloat(latest['내장지방레벨']) || 0;
+  const muscleRatio = weight > 0 ? parseFloat((muscle / weight * 100).toFixed(1)) : 0; // number
+  const dateStr = (latest['측정일'] || '').split('T')[0];
+  const idealW  = parseFloat(latest['적정체중']) || 0;
+  const wCtrl   = parseFloat(latest['체중조절']) || 0;
+  const fCtrl   = parseFloat(latest['지방조절']) || 0;
+  const mCtrl   = parseFloat(latest['근육조절']) || 0;
+
+  const scoreGrade = score >= 80 ? {label:'우수',color:'#16a34a'} : score >= 60 ? {label:'평균',color:'#1d4ed8'} : {label:'개선필요',color:'#ef4444'};
+  const fatGrade   = fatPct < 20 ? {label:'표준이하',color:'#16a34a'} : fatPct < 30 ? {label:'표준',color:'#1d4ed8'} : fatPct < 35 ? {label:'경도비만',color:'#f59e0b'} : {label:'비만',color:'#ef4444'};
+  const bmiGrade   = bmi < 18.5 ? {label:'저체중',color:'#f59e0b'} : bmi < 23 ? {label:'정상',color:'#16a34a'} : bmi < 25 ? {label:'과체중',color:'#f59e0b'} : {label:'비만',color:'#ef4444'};
+
+  el.innerHTML = `
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-title">📊 인바디 결과 · ${dateStr}</div>
+
+      <!-- KPI 3개 (모바일 2개) -->
+      <div style="display:grid;grid-template-columns:repeat(${isMobile?2:3},1fr);gap:${isMobile?'8px':'10px'};margin-bottom:1.2rem;">
+        <div style="background:#f5f5f5;border-radius:10px;padding:${isMobile?'10px 8px':'12px'};text-align:center;">
+          <div style="font-size:${isMobile?'10px':'11px'};color:#666;margin-bottom:3px;">InBody Score</div>
+          <div style="font-size:${isMobile?'20px':'24px'};font-weight:700;color:#333;">${score||'-'}</div>
+          <div style="font-size:${isMobile?'10px':'11px'};padding:2px 6px;border-radius:4px;background:${scoreGrade.color}15;color:${scoreGrade.color};font-weight:600;display:inline-block;margin-top:3px;">${scoreGrade.label}</div>
+        </div>
+        <div style="background:#f5f5f5;border-radius:10px;padding:${isMobile?'10px 8px':'12px'};text-align:center;">
+          <div style="font-size:${isMobile?'10px':'11px'};color:#666;margin-bottom:3px;">체지방률</div>
+          <div style="font-size:${isMobile?'20px':'24px'};font-weight:700;color:#333;">${fatPct.toFixed(1)}%</div>
+          <div style="font-size:${isMobile?'10px':'11px'};padding:2px 6px;border-radius:4px;background:${fatGrade.color}15;color:${fatGrade.color};font-weight:600;display:inline-block;margin-top:3px;">${fatGrade.label}</div>
+        </div>
+        ${isMobile ? '' : `
+        <div style="background:#f5f5f5;border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:11px;color:#666;margin-bottom:3px;">BMI</div>
+          <div style="font-size:24px;font-weight:700;color:#333;">${bmi.toFixed(1)}</div>
+          <div style="font-size:11px;padding:2px 6px;border-radius:4px;background:${bmiGrade.color}15;color:${bmiGrade.color};font-weight:600;display:inline-block;margin-top:3px;">${bmiGrade.label}</div>
+        </div>`}
+      </div>
+    </div>
+
+    <!-- 4개 지표 -->
+    ${renderMetricSection(data, '체중',     'kg',    weight,      45, 95)}
+    ${renderMetricSection(data, '체지방률',  '%',     fatPct,       8, 40)}
+    ${renderMetricSection(data, '골격근 비율','%',    muscleRatio, 20, 50)}
+    ${renderMetricSection(data, '내장지방',  'level', visceral,     0, 15)}
+
+    <!-- 수치 상세 -->
+    <div class="card" style="margin-top:1rem;">
+      <div class="card-title">📋 상세 측정값</div>
+      <div class="inbody-grid">
+        <div class="inbody-item"><div class="inbody-item-label">신장</div><div class="inbody-item-value">${displayVal(latest['신장'],'cm')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">체중</div><div class="inbody-item-value">${displayVal(weight,'kg')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">골격근량</div><div class="inbody-item-value">${displayVal(muscle,'kg')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">체지방량</div><div class="inbody-item-value">${displayVal(latest['체지방량'],'kg')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">기초대사량</div><div class="inbody-item-value">${displayVal(latest['기초대사량'],'kcal')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">체수분</div><div class="inbody-item-value">${displayVal(latest['체수분'],'L')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">단백질</div><div class="inbody-item-value">${displayVal(latest['단백질'],'kg')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">무기질</div><div class="inbody-item-value">${displayVal(latest['무기질'],'kg')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">내장지방</div><div class="inbody-item-value" style="color:${visceral>=10?'#ef4444':'#16a34a'}">${displayVal(visceral,'')}</div></div>
+        <div class="inbody-item"><div class="inbody-item-label">적정체중</div><div class="inbody-item-value">${displayVal(idealW,'kg')}</div></div>
+      </div>
+      <!-- 체중 조절 목표 -->
+      <div style="font-size:13px;font-weight:700;margin:14px 0 8px;">📌 체중 조절 목표</div>
+      <div class="inbody-control-row">
+        <div class="inbody-control"><div class="inbody-control-label">체중조절</div><div class="inbody-control-value ${wCtrl>0?'ctrl-negative':'ctrl-positive'}">${wCtrl>0?'+':''}${wCtrl}kg</div></div>
+        <div class="inbody-control"><div class="inbody-control-label">지방조절</div><div class="inbody-control-value ${fCtrl>0?'ctrl-negative':'ctrl-positive'}">${fCtrl>0?'+':''}${fCtrl}kg</div></div>
+        <div class="inbody-control"><div class="inbody-control-label">근육조절</div><div class="inbody-control-value ctrl-positive">+${mCtrl}kg</div></div>
+      </div>
+    </div>
+
+    <!-- ✅ 전문가 의견 버튼 + 패널 -->
+    <div style="margin-top:8px;">
+      <button onclick="showExpertAnalysis()"
+        style="width:100%;padding:12px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 2px 8px rgba(29,78,216,0.25);">
+        🔬 전문가 해석 보기 / 닫기
+      </button>
+      <div id="expertPanel" style="display:none;margin-top:10px;"></div>
+    </div>
+  `;
+}
+
+function initInbodyCharts(data) {
+  ['체중','체지방률','골격근 비율','내장지방'].forEach(label => initChart(data, label));
+}
+
+function initChart(data, label) {
+  const values = data.slice(-5).map(d => {
+    if (label === '골격근 비율') {
+      const w = parseFloat(d['체중']) || 0, m = parseFloat(d['골격근량']) || 0;
+      return w > 0 ? parseFloat((m/w*100).toFixed(1)) : 0;
+    }
+    const fm = {'체중':'체중','체지방률':'체지방률','내장지방':'내장지방레벨'};
+    return fm[label] ? (parseFloat(d[fm[label]]) || 0) : 0;
+  });
+  const dates = data.slice(-5).map(d => (d['측정일']||'').split('T')[0]);
+  const el = document.getElementById('chart-' + label);
+  if (!el) return;
+
+  // ✅ 기존 차트 파기 (메모리 누수 방지)
+  if (!window._inbodyCharts) window._inbodyCharts = {};
+  if (window._inbodyCharts[label]) {
+    window._inbodyCharts[label].destroy();
+    delete window._inbodyCharts[label];
+  }
+
+  window._inbodyCharts[label] = new Chart(el.getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: label,
+        data: values,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.08)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: values.map((v,i) => i===values.length-1 ? '#ef4444' : '#8b5cf6'),
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,  // wrapper div height 참조
+      animation: { duration: 400 },
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, ticks: { font: { size: 9 } }, grid: { color: '#f0f0f0' } },
+        x: { ticks: { font: { size: 9 }, maxRotation: 0 }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+
+</script>
+</body>
+</html>
