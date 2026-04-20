@@ -513,13 +513,12 @@ function switchAuthTab(tab) {
   document.getElementById('signupForm').style.display = tab === 'signup' ? '' : 'none';
 }
 
-async function doLogin() {
+function doLogin() {
   const id = document.getElementById('loginId').value.trim();
   const pw = document.getElementById('loginPw').value.trim();
   if (!id || !pw) { document.getElementById('loginErr').textContent = '학번과 비밀번호를 입력하세요.'; return; }
   document.getElementById('loginErr').textContent = '확인 중...';
-  const pwHash = await sha256hex(pw); // ✅ SHA-256 해시 후 전송
-  gasCall({ action: 'login', studentId: id, password: pwHash }, (data, err) => {
+  gasCall({ action: 'login', studentId: id, password: pw }, (data, err) => {
     if (err || !data || !data.ok) {
       document.getElementById('loginErr').textContent = (data && data.error) || '로그인 실패';
       return;
@@ -530,7 +529,7 @@ async function doLogin() {
   });
 }
 
-async function doSignup() {
+function doSignup() {
   const dept = document.getElementById('signupDept').value;
   const name = document.getElementById('signupName').value.trim();
   const id   = document.getElementById('signupId').value.trim();
@@ -541,8 +540,7 @@ async function doSignup() {
   if (pw.length < 4) { errEl.textContent = '비밀번호는 4자 이상이어야 합니다.'; return; }
   if (pw !== pw2) { errEl.textContent = '비밀번호가 일치하지 않습니다.'; return; }
   errEl.textContent = '등록 중...';
-  const pwHash = await sha256hex(pw); // ✅ SHA-256 해시 후 전송
-  gasCall({ action: 'register', studentId: id, password: pwHash, name, dept }, (data, err) => {
+  gasCall({ action: 'register', studentId: id, password: pw, name, dept }, (data, err) => {
     if (err || !data || !data.ok) { errEl.textContent = (data && data.error) || '등록 실패'; return; }
     errEl.textContent = '';
     showToast('✅ 회원가입 완료! 로그인해주세요.');
